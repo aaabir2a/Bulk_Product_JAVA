@@ -1,0 +1,621 @@
+openapi: 3.0.3
+info:
+  title: Bulk Product Upload API
+  description: |
+    Enterprise-grade REST API for bulk product upload with JWT authentication.
+    
+    ## Features
+    - JWT-based authentication
+    - Bulk product upload with multipart file handling
+    - Filesystem-based product storage
+    - Public image serving
+    - Product listing from filesystem
+    
+    ## Authentication
+    All product endpoints require JWT authentication. Obtain a token via:
+    1. Register: `POST /api/v1/auth/register`
+    2. Login: `POST /api/v1/auth/login`
+    3. Use token in Authorization header: `Bearer <token>`
+    
+    ## Image URLs
+    Product images are publicly accessible at: `/api/v1/products/{productId}/image`
+    
+  version: 1.0.0
+  contact:
+    name: Enterprise Backend Team
+    email: backend@enterprise.com
+  license:
+    name: Internal Use Only
+
+servers:
+  - url: http://localhost:8080
+    description: Development Server
+  - url: https://api.enterprise.com
+    description: Production Server
+
+tags:
+  - name: Authentication
+    description: User registration and login
+  - name: Product Upload
+    description: Bulk product upload operations
+  - name: Product Listing
+    description: Product retrieval and image serving
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register new user
+      description: Create a new user account and receive JWT token
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              username: john.doe
+              email: john.doe@example.com
+              password: SecurePass123!
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error or username/email already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user and receive JWT token
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRequest'
+            example:
+              username: john.doe
+              password: SecurePass123!
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/v1/products/bulk-upload:
+    post:
+      tags:
+        - Product Upload
+      summary: Bulk upload products
+      description: |
+        Upload multiple products with images and metadata.
+        - Maximum 100 products per request
+        - Each file must have corresponding metadata
+        - Supported formats: JPG, JPEG, PNG
+        - Maximum file size: 10MB per file
+        - Maximum request size: 50MB
+      operationId: bulkUpload
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - files
+                - metadata
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: Product images (JPG, PNG)
+                metadata:
+                  type: string
+                  description: JSON array of product metadata
+                  example: '[{"name":"Laptop","description":"Gaming laptop","price":1299.99,"category":"Electronics"}]'
+      responses:
+        '200':
+          description: Upload completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkUploadResponse'
+        '207':
+          description: Partial success (some products failed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkUploadResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/v1/products:
+    get:
+      tags:
+        - Product Listing
+      summary: List all products
+      description: Retrieve all products by scanning the filesystem
+      operationId: getAllProducts
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Products retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/v1/products/{productId}:
+    get:
+      tags:
+        - Product Listing
+      summary: Get product by ID
+      description: Retrieve detailed information about a specific product
+      operationId: getProductById
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Product ID
+          example: PRD-1732701814123-ABC123
+      responses:
+        '200':
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+    
+    delete:
+      tags:
+        - Product Upload
+      summary: Delete product
+      description: Delete a product and all its associated data
+      operationId: deleteProduct
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Product ID
+      responses:
+        '204':
+          description: Product deleted successfully
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/v1/products/{productId}/image:
+    get:
+      tags:
+        - Product Listing
+      summary: Get product image
+      description: |
+        Retrieve product image file. 
+        **This endpoint is PUBLIC** and requires no authentication.
+        Images can be accessed directly in the browser.
+      operationId: getProductImage
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Product ID
+          example: PRD-1732701814123-ABC123
+      responses:
+        '200':
+          description: Image retrieved successfully
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Product or image not found
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from /api/v1/auth/login or /api/v1/auth/register
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - email
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[a-zA-Z0-9._-]+$'
+          description: Username (letters, numbers, dots, underscores, hyphens)
+          example: john.doe
+        email:
+          type: string
+          format: email
+          maxLength: 100
+          description: Valid email address
+          example: john.doe@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 100
+          pattern: '^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!]).*$'
+          description: Password (min 8 chars, 1 digit, 1 lowercase, 1 uppercase, 1 special char)
+          example: SecurePass123!
+
+    AuthRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          description: Username
+          example: john.doe
+        password:
+          type: string
+          format: password
+          description: Password
+          example: SecurePass123!
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT access token
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type:
+          type: string
+          description: Token type
+          example: Bearer
+          default: Bearer
+        username:
+          type: string
+          description: Username
+          example: john.doe
+        email:
+          type: string
+          description: Email address
+          example: john.doe@example.com
+        expiresIn:
+          type: integer
+          format: int64
+          description: Token expiration time in milliseconds
+          example: 86400000
+        message:
+          type: string
+          description: Success message
+          example: Login successful
+
+    ProductMetadata:
+      type: object
+      required:
+        - name
+        - price
+        - category
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Product name
+          example: Gaming Laptop
+        description:
+          type: string
+          maxLength: 2000
+          description: Product description
+          example: High-performance gaming laptop with RTX 3080
+        price:
+          type: number
+          format: decimal
+          minimum: 0.01
+          description: Product price
+          example: 1299.99
+        category:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Product category
+          example: Electronics
+        sku:
+          type: string
+          maxLength: 50
+          description: Stock Keeping Unit
+          example: LAPTOP-001
+        brand:
+          type: string
+          maxLength: 100
+          description: Brand name
+          example: TechBrand
+        weight:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Weight in kilograms
+          example: 2.5
+        stockQuantity:
+          type: integer
+          minimum: 0
+          description: Available stock quantity
+          example: 50
+        attributes:
+          type: object
+          additionalProperties: true
+          description: Additional custom attributes
+
+    ProductResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          description: Unique product identifier
+          example: PRD-1732701814123-ABC123
+        name:
+          type: string
+          description: Product name
+          example: Gaming Laptop
+        description:
+          type: string
+          description: Product description
+          example: High-performance gaming laptop
+        price:
+          type: number
+          format: decimal
+          description: Product price
+          example: 1299.99
+        category:
+          type: string
+          description: Product category
+          example: Electronics
+        sku:
+          type: string
+          description: Stock Keeping Unit
+          example: LAPTOP-001
+        brand:
+          type: string
+          description: Brand name
+          example: TechBrand
+        imageUrl:
+          type: string
+          format: uri
+          description: Public URL to access product image
+          example: http://localhost:8080/api/v1/products/PRD-1732701814123-ABC123/image
+        imageFilename:
+          type: string
+          description: Original image filename
+          example: image.jpg
+        fileSize:
+          type: integer
+          format: int64
+          description: File size in bytes
+          example: 2457600
+        contentType:
+          type: string
+          description: Image content type
+          example: image/jpeg
+        uploadedAt:
+          type: string
+          format: date-time
+          description: Upload timestamp
+          example: '2024-01-15T10:30:00Z'
+        uploadedBy:
+          type: string
+          description: Username of uploader
+          example: john.doe
+        attributes:
+          type: object
+          additionalProperties: true
+          description: Additional custom attributes
+
+    BulkUploadResponse:
+      type: object
+      properties:
+        totalUploaded:
+          type: integer
+          description: Total number of products attempted
+          example: 2
+        successCount:
+          type: integer
+          description: Number of successful uploads
+          example: 2
+        failureCount:
+          type: integer
+          description: Number of failed uploads
+          example: 0
+        success:
+          type: boolean
+          description: Overall success status
+          example: true
+        message:
+          type: string
+          description: Summary message
+          example: Uploaded 2 of 2 products successfully
+        products:
+          type: array
+          description: Successfully uploaded products
+          items:
+            $ref: '#/components/schemas/ProductResponse'
+        errors:
+          type: array
+          description: Upload errors
+          items:
+            $ref: '#/components/schemas/UploadError'
+
+    UploadError:
+      type: object
+      properties:
+        index:
+          type: integer
+          description: Index of failed product
+          example: 0
+        filename:
+          type: string
+          description: Original filename
+          example: product.jpg
+        errorMessage:
+          type: string
+          description: Error message
+          example: Invalid image format
+        errorCode:
+          type: string
+          description: Error code
+          example: INVALID_IMAGE
+
+    ProductListResponse:
+      type: object
+      properties:
+        totalProducts:
+          type: integer
+          description: Total number of products
+          example: 25
+        products:
+          type: array
+          description: List of products
+          items:
+            $ref: '#/components/schemas/ProductResponse'
+        message:
+          type: string
+          description: Response message
+          example: Retrieved 25 products
+
+    ApiErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          description: HTTP status code
+          example: 400
+        error:
+          type: string
+          description: Error type
+          example: Bad Request
+        message:
+          type: string
+          description: Error message
+          example: Invalid request parameters
+        details:
+          type: string
+          description: Additional error details
+        path:
+          type: string
+          description: Request path
+          example: /api/v1/products/bulk-upload
+        timestamp:
+          type: string
+          format: date-time
+          description: Error timestamp
+          example: '2024-01-15T10:30:00Z'
+        traceId:
+          type: string
+          description: Trace ID for debugging
+          example: A7B3C9D2
+        fieldErrors:
+          type: array
+          description: Field-level validation errors
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+          description: Field name
+          example: price
+        rejectedValue:
+          description: Rejected value
+          example: -10
+        message:
+          type: string
+          description: Error message
+          example: Price must be greater than 0

@@ -1,0 +1,82 @@
+#!/bin/bash
+
+# Quick Fix Script for Java 25 → Java 21
+
+echo "================================================================="
+echo " Java Version Fix - Switching from Java 25 to Java 21"
+echo "================================================================="
+echo ""
+
+# Check if running on Java 25
+JAVA_VERSION=$(java -version 2>&1 | awk -F '"' '/version/ {print $2}' | cut -d'.' -f1)
+
+if [ "$JAVA_VERSION" -eq 25 ]; then
+    echo "✓ Detected Java 25"
+    echo ""
+    echo "The issue: Maven compiler plugin doesn't fully support Java 25 yet."
+    echo "Solution: Switch to Java 21 (LTS)"
+    echo ""
+    echo "================================================================="
+    echo " INSTALLATION OPTIONS"
+    echo "================================================================="
+    echo ""
+    echo "Option 1: Install Java 21 via APT (Ubuntu/Debian)"
+    echo "----------------------------------------"
+    echo "sudo apt update"
+    echo "sudo apt install openjdk-21-jdk"
+    echo "# Then switch"
+    echo "sudo update-alternatives --config java"
+    echo "sudo update-alternatives --config javac"
+    echo ""
+    echo "Option 2: Use SDKMAN (Best for managing multiple versions)"
+    echo "----------------------------------------"
+    echo "curl -s \"https://get.sdkman.io\" | bash"
+    echo "source \"\$HOME/.sdkman/bin/sdkman-init.sh\""
+    echo "sdk install java 21.0.1-open"
+    echo "sdk use java 21.0.1-open"
+    echo ""
+    echo "Option 3: Temporary fix for THIS SESSION ONLY"
+    echo "----------------------------------------"
+    echo "If you have Java 21 already installed but not active:"
+    echo "export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64"
+    echo "export PATH=\$JAVA_HOME/bin:\$PATH"
+    echo ""
+    echo "================================================================="
+    echo " AFTER SWITCHING TO JAVA 21"
+    echo "================================================================="
+    echo ""
+    echo "# Verify Java version"
+    echo "java -version"
+    echo ""
+    echo "# Clean and rebuild"
+    echo "cd /home/dream/.gemini/antigravity/scratch/bulk-product-upload-api"
+    echo "mvn clean install"
+    echo ""
+    echo "================================================================="
+    echo " QUICK COMMAND (If Java 21 is already installed)"
+    echo "================================================================="
+    echo ""
+    echo "Run this command to switch (you'll be prompted to choose):"
+    echo ""
+    echo "sudo update-alternatives --config java"
+    echo ""
+else
+    echo "Current Java version: $JAVA_VERSION"
+    echo ""
+    if [ "$JAVA_VERSION" -eq 21 ] || [ "$JAVA_VERSION" -eq 17 ]; then
+        echo "✓ Java version is compatible! You can now build the project:"
+        echo ""
+        echo "cd /home/dream/.gemini/antigravity/scratch/bulk-product-upload-api"
+        echo "mvn clean install"
+    else
+        echo "⚠ Java version $JAVA_VERSION detected."
+        echo "Recommended: Switch to Java 21 (LTS)"
+    fi
+fi
+
+echo ""
+echo "================================================================="
+echo " Need Help?"
+echo "================================================================="
+echo "See: JAVA_VERSION_GUIDE.md for detailed instructions"
+echo "================================================================="
