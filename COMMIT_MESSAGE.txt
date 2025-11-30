@@ -1,0 +1,18 @@
+fix: improve filename sanitizer to allow valid file extensions
+
+Fixed overly strict PATH_TRAVERSAL_PATTERN regex that was rejecting
+valid filenames with extensions (e.g., "image.jpeg", "product.png").
+
+Changes:
+- Updated regex to only block actual path traversal sequences
+  (../, ..\, ./, etc.) while allowing file extensions
+- Added clearer comment explaining the regex pattern
+- Now accepts normal filenames like "sl55.jpeg" without errors
+
+Security:
+- Still protects against path traversal attacks
+- Maintains all other security validations (MIME type, size, etc.)
+
+Also updated:
+- README.md with comprehensive documentation including design
+  decisions and run instructions

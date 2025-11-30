@@ -24,8 +24,8 @@ public class FileNameSanitizer {
     
     private static final Logger logger = LoggerFactory.getLogger(FileNameSanitizer.class);
     
-    // Pattern for path traversal attempts
-    private static final Pattern PATH_TRAVERSAL_PATTERN = Pattern.compile(".*[./\\\\].*");
+    // Pattern for path traversal attempts (../, ..\, ./, etc but not file extensions like .jpeg)
+    private static final Pattern PATH_TRAVERSAL_PATTERN = Pattern.compile(".*(\\.\\.[\\\\/]|\\.\\.\\\\|[\\\\/]\\.).*");
     
     // Pattern for invalid filename characters
     private static final Pattern INVALID_CHARS_PATTERN = Pattern.compile("[^a-zA-Z0-9._-]");
